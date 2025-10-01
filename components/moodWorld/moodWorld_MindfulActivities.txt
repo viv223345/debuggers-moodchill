@@ -1,0 +1,66 @@
+"use client";
+
+import React from "react";
+import { Card } from "@/components/ui/card";
+import { Wind, BrainCircuit, Heart, Zap, Bed } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PositiveAffirmations from "./PositiveAffirmations";
+import GuidedImagery from "./GuidedImagery";
+import BreathingExercise from "./BreathingExercise";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+
+const breathingPresets = [
+    { name: 'Relax', in: 4, hold1: 7, out: 8, hold2: 0, icon: Heart, description: "Calm your nerves with the 4-7-8 technique." },
+    { name: 'Focus', in: 4, hold1: 4, out: 4, hold2: 4, icon: Zap, description: "Find your center with box breathing." },
+    { name: 'Sleep', in: 4, hold1: 0, out: 6, hold2: 0, icon: Bed, description: "Gently wind down for a restful sleep." },
+];
+
+export default function MindfulActivities() {
+    const [breathingPreset, setBreathingPreset] = useState(breathingPresets[0]);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 px-2">
+        <Wind className="h-6 w-6 text-blue-600" />
+        <h2 className="text-2xl font-bold text-gray-800">Mindful Activities</h2>
+      </div>
+      <Card className="bg-white rounded-2xl p-6 shadow-lg border-2 border-gray-100">
+        <Tabs defaultValue="breathing">
+          <TabsList className="grid w-full grid-cols-3 bg-gray-100 rounded-full p-1">
+            <TabsTrigger value="breathing" className="rounded-full data-[state=active]:bg-blue-500 data-[state=active]:text-white gap-2">
+              <Heart className="h-4 w-4" /> Breathing
+            </TabsTrigger>
+            <TabsTrigger value="imagery" className="rounded-full data-[state=active]:bg-purple-500 data-[state=active]:text-white gap-2">
+              <BrainCircuit className="h-4 w-4" /> Imagery
+            </TabsTrigger>
+            <TabsTrigger value="affirmations" className="rounded-full data-[state=active]:bg-pink-500 data-[state=active]:text-white gap-2">
+              <Wind className="h-4 w-4" /> Affirmations
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="breathing" className="mt-6">
+            <div className="flex justify-center gap-2 mb-6">
+                {breathingPresets.map(preset => {
+                    const Icon = preset.icon;
+                    return (
+                        <Button key={preset.name} variant={breathingPreset.name === preset.name ? "default" : "outline"} className="rounded-full gap-2" onClick={() => setBreathingPreset(preset)}>
+                            <Icon className="h-4 w-4" />
+                            {preset.name}
+                        </Button>
+                    )
+                })}
+            </div>
+            <p className="text-center text-gray-600 mb-4">{breathingPreset.description}</p>
+            <BreathingExercise preset={breathingPreset} />
+          </TabsContent>
+          <TabsContent value="imagery" className="mt-6">
+            <GuidedImagery />
+          </TabsContent>
+          <TabsContent value="affirmations" className="mt-6">
+            <PositiveAffirmations />
+          </TabsContent>
+        </Tabs>
+      </Card>
+    </div>
+  );
+}

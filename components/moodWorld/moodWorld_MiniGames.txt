@@ -1,0 +1,145 @@
+"use client";
+
+import React, { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Gamepad2, Target, Zap, Palette } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import BubblePopGame from "../games/BubblePopGame";
+import MoodMatchGame from "../games/MoodMatchGame";
+import EmojiSmashGame from "../games/EmojiSmashGame";
+import ColorCatchGame from "../games/ColorCatchGame";
+import { GameScore } from "@/entities/GameScore";
+import { checkAndAwardAchievements } from "@/services/achievementService";
+import { useToast } from "@/components/ui/use-toast";
+
+interface MiniGamesProps {
+  onGameFinish: () => void;
+}
+
+export default function MiniGames({ onGameFinish }: MiniGamesProps) {
+  const [selectedGame, setSelectedGame] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const handleFinish = async (gameName: string, score: number) => {
+    setSelectedGame(null);
+    await saveHighScore(gameName, score);
+    onGameFinish();
+  };
+
+  const saveHighScore = async (gameName: string, score: number) => {
+    try {
+      const existingScores = await GameScore.filter({ gameName });
+      const highScore = existingScores.length > 0 ? Math.max(...existingScores.map(s => s.score)) : 0;
+
+      if (score > highScore) {
+        await GameScore.create({ gameName, score, achievedAt: new Date().toISOString() });
+        toast({ title: "New High Score!", description: `You set a new high score of ${score} in ${gameName}!` });
+        
+        const newAchievements = await checkAndAwardAchievements();
+        if (newAchievements.length > 0) {
+          newAchievements.forEach(ach => {
+            toast({
+              title: "🏆 Achievement Unlocked!",
+              description: `${ach.icon} You've earned the "${ach.name}" achievement.`,
+            });
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Failed to save high score:", error);
+    }
+  };
+
+  const games = [
+    {
+      id: 'pop',
+      icon: Target,
+      title: 'Bubble Pop',
+      description: 'Pop bubbles to release stress',
+      color: 'from-purple-400 to-pink-500',
+      duration: '30 sec',
+      component: <BubblePopGame onFinish={() => handleFinish('Bubble Pop', 0)} /> // Score handled internally
+    },
+    {
+      id: 'match',
+      icon: Zap,
+      title: 'Mood Match',
+      description: 'Match emotions in this quick game',
+      color: 'from-orange-400 to-red-500',
+      duration: '∞',
+      component: <MoodMatchGame onFinish={() => handleFinish('Mood Match', 0)} />
+    },
+    {
+      id: 'smash',
+      icon: Zap,
+      title: 'Emoji Smash',
+      description: 'Tap the happy emojis!',
+      color: 'from-yellow-400 to-amber-500',
+      duration: '20 sec',
+      component: <EmojiSmashGame onFinish={() => handleFinish('Emoji Smash', 0)} />
+    },
+    {
+      id: 'color',
+      icon: Palette,
+      title: 'Color Catch',
+      description: 'Test your focus and reaction',
+      color: 'from-green-400 to-teal-500',
+      duration: '30 sec',
+      component: <ColorCatchGame onFinish={(score) => handleFinish('Color Catch', score)} />
+    },
+  ];
+
+  const currentGame = games.find(g => g.id === selectedGame);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 px-2">
+        <Gamepad2 className="h-6 w-6 text-purple-600" />
+        <h2 className="text-2xl font-bold text-gray-800">Mini Games</h2>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        {games.map((game) => {
+          const Icon = game.icon;
+          return (
+            <Card
+              key={game.id}
+              className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-200 border-2 border-gray-100"
+            >
+              <div className="flex items-center gap-4">
+                <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center flex-shrink-0`}>
+                  <Icon className="h-8 w-8 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-gray-800 text-lg mb-1">{game.title}</h3>
+                  <p className="text-sm text-gray-600 mb-2">{game.description}</p>
+                  <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                    ⏱️ {game.duration}
+                  </span>
+                </div>
+                <Button
+                  onClick={() => setSelectedGame(game.id)}
+                  className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-full px-6"
+                >
+                  Play
+                </Button>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Dialog open={!!selectedGame} onOpenChange={(open) => !open && setSelectedGame(null)}>
+        <DialogContent className="max-w-lg w-[90vw] bg-white rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold text-gray-800">{currentGame?.title}</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4">
+            {currentGame?.component}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

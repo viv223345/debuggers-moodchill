@@ -1,0 +1,106 @@
+"use client";
+
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+
+interface MoodCheckInProps {
+  onSubmit: (moodData: any) => Promise<void>;
+}
+
+const moods = [
+  { emoji: "😊", type: "happy", label: "Happy", color: "from-yellow-400 to-orange-400" },
+  { emoji: "😌", type: "calm", label: "Calm", color: "from-blue-400 to-cyan-400" },
+  { emoji: "😰", type: "stressed", label: "Stressed", color: "from-red-400 to-pink-400" },
+  { emoji: "😢", type: "sad", label: "Sad", color: "from-indigo-400 to-purple-400" },
+  { emoji: "😟", type: "anxious", label: "Anxious", color: "from-purple-400 to-pink-400" },
+  { emoji: "🤩", type: "excited", label: "Excited", color: "from-pink-400 to-rose-400" },
+  { emoji: "😴", type: "tired", label: "Tired", color: "from-gray-400 to-slate-400" },
+  { emoji: "😠", type: "angry", label: "Angry", color: "from-red-500 to-orange-500" },
+];
+
+export default function MoodCheckIn({ onSubmit }: MoodCheckInProps) {
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [intensity, setIntensity] = useState(3);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!selectedMood) return;
+    
+    setIsSubmitting(true);
+    const mood = moods.find(m => m.type === selectedMood);
+    
+    await onSubmit({
+      emoji: mood?.emoji,
+      moodType: selectedMood,
+      intensity,
+      activities: [],
+      duration: 0
+    });
+    
+    setIsSubmitting(false);
+  };
+
+  return (
+    <Card className="bg-white rounded-3xl p-6 shadow-lg border-2 border-purple-100">
+      <div className="text-center mb-6">
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">How are you feeling?</h2>
+        <p className="text-gray-600">Pick an emoji that matches your mood</p>
+      </div>
+
+      <div className="grid grid-cols-4 gap-3 mb-6">
+        {moods.map((mood) => (
+          <button
+            key={mood.type}
+            onClick={() => setSelectedMood(mood.type)}
+            className={`p-4 rounded-2xl transition-all duration-200 ${
+              selectedMood === mood.type
+                ? `bg-gradient-to-br ${mood.color} scale-110 shadow-lg`
+                : 'bg-gray-50 hover:bg-gray-100 hover:scale-105'
+            }`}
+          >
+            <div className="text-4xl mb-1">{mood.emoji}</div>
+            <div className={`text-xs font-medium ${
+              selectedMood === mood.type ? 'text-white' : 'text-gray-600'
+            }`}>
+              {mood.label}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {selectedMood && (
+        <div className="space-y-4 animate-fade-in">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              How intense? ({intensity}/5)
+            </label>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4, 5].map((level) => (
+                <button
+                  key={level}
+                  onClick={() => setIntensity(level)}
+                  className={`flex-1 h-12 rounded-xl transition-all duration-200 ${
+                    intensity >= level
+                      ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white scale-105'
+                      : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+                  }`}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Button
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+            className="w-full h-14 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold text-lg shadow-lg hover:shadow-xl transition-all duration-200"
+          >
+            {isSubmitting ? 'Saving...' : 'Check In 🎯'}
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}

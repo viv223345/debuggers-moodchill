@@ -1,0 +1,90 @@
+"use client";
+
+import React from "react";
+import { Card } from "@/components/ui/card";
+import { Heart, Trash2 } from "lucide-react";
+import { CreativeWork } from "@/entities/CreativeWork";
+import { useToast } from "@/components/ui/use-toast";
+
+interface CreativeGalleryProps {
+  works: any[];
+  loading: boolean;
+}
+
+export default function CreativeGallery({ works, loading }: CreativeGalleryProps) {
+  const { toast } = useToast();
+
+  const handleDelete = async (id: string) => {
+    try {
+      await CreativeWork.delete(id);
+      toast({ title: "Success", description: "Work deleted" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to delete", variant: "destructive" });
+    }
+  };
+
+  const handleToggleFavorite = async (work: any) => {
+    try {
+      await CreativeWork.update(work.id, { isFavorite: !work.isFavorite });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update", variant: "destructive" });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-2 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="aspect-square bg-white rounded-2xl pulse-loader"></div>
+        ))}
+      </div>
+    );
+  }
+
+  if (!works || works.length === 0) {
+    return (
+      <Card className="bg-white rounded-3xl p-12 text-center">
+        <p className="text-gray-500 mb-2">No creations yet</p>
+        <p className="text-sm text-gray-400">Start creating to see your work here!</p>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      {works.map((work) => (
+        <Card key={work.id} className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-200">
+          {work.imageUrl && (
+            <img
+              src={work.imageUrl}
+              alt={work.title}
+              className="w-full aspect-square object-cover"
+            />
+          )}
+          <div className="p-4">
+            <h4 className="font-semibold text-gray-800 mb-2 truncate">{work.title}</h4>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                {work.type}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => handleToggleFavorite(work)}
+                  className="text-gray-400 hover:text-red-500 transition-colors"
+                >
+                  <Heart className={`h-4 w-4 ${work.isFavorite ? 'fill-red-500 text-red-500' : ''}`} />
+                </button>
+                <button
+                  onClick={() => handleDelete(work.id)}
+                  className="text-gray-400 hover:text-red-500 transition-colors"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}

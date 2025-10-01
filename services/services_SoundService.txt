@@ -1,0 +1,42 @@
+/**
+ * NOTE: This is a placeholder for a sound service.
+ * In a real application, you would use a library like Howler.js or the Web Audio API
+ * to load and play sound files (e.g., .mp3, .wav). Since I cannot add binary files,
+ * this service simulates the sound playing logic.
+ */
+
+// A map of sounds that would be preloaded
+const sounds = {
+  pop: 'bubble-pop.mp3',
+  click: 'ui-click.mp3',
+  noteC: 'note-c.mp3',
+  noteD: 'note-d.mp3',
+  noteE: 'note-e.mp3',
+  noteF: 'note-f.mp3',
+  noteG: 'note-g.mp3',
+  noteA: 'note-a.mp3',
+  noteB: 'note-b.mp3',
+  win: 'win-sound.mp3',
+  achievement: 'achievement-unlocked.mp3',
+};
+
+/**
+ * Plays a sound effect.
+ * @param soundName The name of the sound to play (e.g., 'pop', 'click').
+ */
+export const playSound = (soundName: keyof typeof sounds) => {
+  console.log(`Playing sound: ${sounds[soundName]}`);
+  // In a real app: new Audio(`/sounds/${sounds[soundName]}`).play();
+};
+
+/**
+ * Plays a musical note.
+ * @param note The note to play (e.g., 'C', 'D').
+ */
+export const playNote = (note: string) => {
+  const soundName = `note${note}` as keyof typeof sounds;
+  if (sounds[soundName]) {
+    console.log(`Playing note: ${sounds[soundName]}`);
+    // In a real app: new Audio(`/sounds/${sounds[soundName]}`).play();
+  }
+};

@@ -1,0 +1,195 @@
+"use client";
+
+import React, { useRef, useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Eraser, Palette, Download, Save } from "lucide-react";
+import { CreativeWork } from "@/entities/CreativeWork";
+import { UploadFile } from "@/integrations/Core";
+import { useToast } from "@/components/ui/use-toast";
+
+interface DrawingCanvasProps {
+  onSave: (work: any) => void;
+}
+
+export default function DrawingCanvas({ onSave }: DrawingCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [color, setColor] = useState("#4a90e2");
+  const [brushSize, setBrushSize] = useState(5);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  const colors = [
+    "#4a90e2", "#e74c3c", "#f39c12", "#2ecc71", 
+    "#9b59b6", "#1abc9c", "#34495e", "#e91e63"
+  ];
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }, []);
+
+  const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    setIsDrawing(true);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
+    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  };
+
+  const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    if (!isDrawing) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
+    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = brushSize;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  };
+
+  const stopDrawing = () => {
+    setIsDrawing(false);
+  };
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  };
+
+  const saveDrawing = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    setIsSaving(true);
+    try {
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+
+        const file = new File([blob], 'drawing.png', { type: 'image/png' });
+        const { file_url } = await UploadFile({ file });
+
+        const work = await CreativeWork.create({
+          type: 'drawing',
+          title: `Drawing ${new Date().toLocaleDateString()}`,
+          content: '',
+          imageUrl: file_url,
+          moodAtCreation: 'creative',
+          tags: ['drawing'],
+          isFavorite: false
+        });
+
+        onSave(work);
+        toast({ title: "Success", description: "Drawing saved to gallery!" });
+        clearCanvas();
+      });
+    } catch (error) {
+      console.error('Error saving drawing:', error);
+      toast({ title: "Error", description: "Failed to save drawing", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Card className="bg-white rounded-3xl p-6 shadow-lg">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-2">
+            <Palette className="h-5 w-5 text-purple-600" />
+            <span className="font-semibold text-gray-800">Color</span>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            {colors.map((c) => (
+              <button
+                key={c}
+                onClick={() => setColor(c)}
+                className={`w-10 h-10 rounded-full transition-all duration-200 ${
+                  color === c ? 'ring-4 ring-purple-300 scale-110' : 'hover:scale-105'
+                }`}
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="font-semibold text-gray-800">Brush Size</span>
+          <input
+            type="range"
+            min="1"
+            max="20"
+            value={brushSize}
+            onChange={(e) => setBrushSize(Number(e.target.value))}
+            className="w-32"
+          />
+          <span className="text-gray-600">{brushSize}px</span>
+        </div>
+
+        <canvas
+          ref={canvasRef}
+          width={800}
+          height={600}
+          onMouseDown={startDrawing}
+          onMouseMove={draw}
+          onMouseUp={stopDrawing}
+          onMouseLeave={stopDrawing}
+          onTouchStart={startDrawing}
+          onTouchMove={draw}
+          onTouchEnd={stopDrawing}
+          className="w-full border-2 border-gray-200 rounded-2xl cursor-crosshair touch-none"
+          style={{ maxHeight: '400px' }}
+        />
+
+        <div className="flex gap-3">
+          <Button
+            onClick={clearCanvas}
+            variant="outline"
+            className="flex-1 rounded-full"
+          >
+            <Eraser className="h-4 w-4 mr-2" />
+            Clear
+          </Button>
+          <Button
+            onClick={saveDrawing}
+            disabled={isSaving}
+            className="flex-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white"
+          >
+            <Save className="h-4 w-4 mr-2" />
+            {isSaving ? 'Saving...' : 'Save to Gallery'}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}

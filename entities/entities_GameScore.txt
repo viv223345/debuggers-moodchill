@@ -1,0 +1,24 @@
+{
+  "name": "GameScore",
+  "type": "object",
+  "properties": {
+    "gameName": {
+      "type": "string",
+      "description": "Name of the game (e.g., 'Bubble Pop', 'Mood Match')"
+    },
+    "score": {
+      "type": "number",
+      "description": "The player's high score"
+    }
+  },
+  "required": [
+    "gameName",
+    "score"
+  ],
+  "x-accessControl": {
+    "permissions": {
+      "read": "creator",
+      "write": "creator"
+    }
+  }
+}

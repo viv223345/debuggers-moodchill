@@ -1,0 +1,90 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Play, Pause, RotateCcw } from "lucide-react";
+
+interface BreathingExerciseProps {
+  preset: {
+    name: string;
+    in: number;
+    hold1: number;
+    out: number;
+    hold2: number;
+  };
+}
+
+export default function BreathingExercise({ preset }: BreathingExerciseProps) {
+  const [isBreathing, setIsBreathing] = useState(false);
+  const [breathText, setBreathText] = useState("Get Ready...");
+  const [animationState, setAnimationState] = useState("paused");
+
+  const totalDuration = useMemo(() => preset.in + preset.hold1 + preset.out + preset.hold2, [preset]);
+  const inPercent = useMemo(() => (preset.in / totalDuration) * 100, [preset, totalDuration]);
+  const hold1Percent = useMemo(() => ((preset.in + preset.hold1) / totalDuration) * 100, [preset, totalDuration]);
+  const outPercent = useMemo(() => ((preset.in + preset.hold1 + preset.out) / totalDuration) * 100, [preset, totalDuration]);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isBreathing) {
+      setAnimationState("running");
+      const cycle = () => {
+        setBreathText("Breathe In...");
+        timer = setTimeout(() => {
+          if (preset.hold1 > 0) setBreathText("Hold...");
+          timer = setTimeout(() => {
+            setBreathText("Breathe Out...");
+            timer = setTimeout(() => {
+              if (preset.hold2 > 0) setBreathText("Hold...");
+              timer = setTimeout(cycle, preset.hold2 * 1000);
+            }, preset.out * 1000);
+          }, preset.hold1 * 1000);
+        }, preset.in * 1000);
+      };
+      cycle();
+    } else {
+      setAnimationState("paused");
+      setBreathText("Get Ready...");
+    }
+    return () => clearTimeout(timer);
+  }, [isBreathing, preset]);
+
+  const toggleBreathing = () => setIsBreathing(!isBreathing);
+  const resetBreathing = () => setIsBreathing(false);
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-6 min-h-[300px]">
+      <div className="relative w-48 h-48 flex items-center justify-center">
+        <div
+          className="absolute w-full h-full bg-gradient-to-br from-blue-300 to-purple-300 rounded-full"
+          style={{
+            animation: `breathAnimation ${totalDuration}s ease-in-out infinite`,
+            animationPlayState: animationState,
+          }}
+        />
+        <div className="relative z-10 text-center">
+          <p className="text-lg font-semibold text-white">{breathText}</p>
+        </div>
+      </div>
+      <div className="flex gap-4">
+        <Button onClick={toggleBreathing} className="rounded-full w-24">
+          {isBreathing ? <Pause className="h-4 w-4 mr-2" /> : <Play className="h-4 w-4 mr-2" />}
+          {isBreathing ? "Pause" : "Start"}
+        </Button>
+        <Button onClick={resetBreathing} variant="outline" className="rounded-full w-24">
+          <RotateCcw className="h-4 w-4 mr-2" />
+          Reset
+        </Button>
+      </div>
+      <style jsx>{`
+        @keyframes breathAnimation {
+          0% { transform: scale(0.5); opacity: 0.7; }
+          ${inPercent}% { transform: scale(1); opacity: 1; }
+          ${hold1Percent}% { transform: scale(1); opacity: 1; }
+          ${outPercent}% { transform: scale(0.5); opacity: 0.7; }
+          100% { transform: scale(0.5); opacity: 0.7; }
+        }
+      `}</style>
+    </div>
+  );
+}

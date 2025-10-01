@@ -1,0 +1,32 @@
+"use client";
+
+import React from "react";
+import { Flame } from "lucide-react";
+
+interface StreakCardProps {
+  streak: number;
+}
+
+export default function StreakCard({ streak }: StreakCardProps) {
+  return (
+    <div className="bg-gradient-to-r from-orange-400 to-pink-500 rounded-3xl p-6 shadow-lg text-white">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <Flame className="h-6 w-6" />
+            <span className="text-sm font-medium opacity-90">Current Streak</span>
+          </div>
+          <div className="text-5xl font-bold">{streak}</div>
+          <p className="text-sm opacity-90 mt-1">
+            {streak === 0 ? 'Start your journey today!' : 
+             streak === 1 ? 'Great start! Keep it up!' :
+             streak < 7 ? 'You\'re on fire! 🔥' :
+             streak < 30 ? 'Amazing streak! 🌟' :
+             'Legendary! 👑'}
+          </p>
+        </div>
+        <div className="text-8xl opacity-20">🔥</div>
+      </div>
+    </div>
+  );
+}

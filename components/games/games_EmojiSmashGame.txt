@@ -1,0 +1,121 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { playSound } from '@/services/soundService';
+
+const goodEmojis = ['😊', '🤩', '🥳', '🥰', '😇'];
+const badEmojis = ['😠', '😢', '🤯', '🥵', '🤢'];
+
+interface EmojiSmashGameProps {
+  onFinish: (score: number) => void;
+}
+
+export default function EmojiSmashGame({ onFinish }: EmojiSmashGameProps) {
+  const [grid, setGrid] = useState<(string | null)[]>(Array(9).fill(null));
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(20);
+  const [gameOver, setGameOver] = useState(false);
+
+  const spawnEmoji = useCallback(() => {
+    const emptyCells = grid.map((cell, index) => cell === null ? index : -1).filter(index => index !== -1);
+    if (emptyCells.length === 0) return;
+
+    const randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+    const isGood = Math.random() > 0.3; // 70% chance of good emoji
+    const emoji = isGood ? goodEmojis[Math.floor(Math.random() * goodEmojis.length)] : badEmojis[Math.floor(Math.random() * badEmojis.length)];
+
+    const newGrid = [...grid];
+    newGrid[randomIndex] = emoji;
+    setGrid(newGrid);
+
+    // Emoji disappears after a short time
+    setTimeout(() => {
+      setGrid(currentGrid => {
+        const updatedGrid = [...currentGrid];
+        if (updatedGrid[randomIndex] === emoji) {
+          updatedGrid[randomIndex] = null;
+        }
+        return updatedGrid;
+      });
+    }, 1500);
+  }, [grid]);
+
+  useEffect(() => {
+    if (gameOver) return;
+
+    const gameTimer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(gameTimer);
+          setGameOver(true);
+          onFinish(score);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    const spawnInterval = setInterval(spawnEmoji, 600);
+
+    return () => {
+      clearInterval(gameTimer);
+      clearInterval(spawnInterval);
+    };
+  }, [gameOver, spawnEmoji]);
+
+  const handleTap = (index: number) => {
+    const emoji = grid[index];
+    if (!emoji) return;
+
+    if (goodEmojis.includes(emoji)) {
+      setScore(s => s + 10);
+      playSound('pop');
+    } else {
+      setScore(s => s - 5);
+    }
+
+    const newGrid = [...grid];
+    newGrid[index] = null;
+    setGrid(newGrid);
+  };
+
+  const restartGame = () => {
+    setGrid(Array(9).fill(null));
+    setScore(0);
+    setTimeLeft(20);
+    setGameOver(false);
+  };
+
+  return (
+    <div className="relative w-full bg-gradient-to-br from-yellow-100 to-orange-100 rounded-2xl p-4">
+      <div className="flex justify-between items-center mb-4">
+        <div className="bg-white/50 backdrop-blur-sm p-2 rounded-lg text-sm font-semibold">Score: {score}</div>
+        <div className="bg-white/50 backdrop-blur-sm p-2 rounded-lg text-sm font-semibold">Time: {timeLeft}s</div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 aspect-square">
+        {grid.map((emoji, index) => (
+          <div
+            key={index}
+            onClick={() => handleTap(index)}
+            className="bg-white/50 rounded-lg flex items-center justify-center text-4xl cursor-pointer select-none transition-transform duration-100 active:scale-90"
+          >
+            {emoji && <span className="animate-fade-in">{emoji}</span>}
+          </div>
+        ))}
+      </div>
+
+      {gameOver && (
+        <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white rounded-2xl">
+          <h3 className="text-3xl font-bold">Game Over!</h3>
+          <p className="text-xl mt-2">Your Score: {score}</p>
+          <div className="flex gap-4 mt-6">
+            <Button onClick={restartGame}>Play Again</Button>
+            <Button variant="outline" onClick={() => onFinish(score)}>Close</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

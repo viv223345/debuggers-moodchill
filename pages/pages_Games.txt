@@ -1,0 +1,32 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import useAppLevelAuth from "@/hooks/useAppLevelAuth";
+import MiniGames from "../components/moodworld/MiniGames";
+import GameStats from "../components/games/GameStats";
+import { Gamepad2 } from "lucide-react";
+
+export default function GamesPage() {
+  const { isLoggedIn } = useAppLevelAuth();
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleGameFinished = () => {
+    // Increment key to force re-fetch of scores in GameStats
+    setRefreshKey(prevKey => prevKey + 1);
+  };
+
+  if (!isLoggedIn) return null;
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="text-center mb-6">
+        <Gamepad2 className="h-12 w-12 text-purple-600 mx-auto mb-3" />
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">Mini-Games Arcade 🕹️</h1>
+        <p className="text-gray-600">Play, relax, and challenge yourself!</p>
+      </div>
+
+      <MiniGames onGameFinish={handleGameFinished} />
+      <GameStats key={refreshKey} />
+    </div>
+  );
+}

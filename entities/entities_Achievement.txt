@@ -1,0 +1,52 @@
+{
+  "name": "Achievement",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Achievement name"
+    },
+    "description": {
+      "type": "string",
+      "description": "Achievement description"
+    },
+    "icon": {
+      "type": "string",
+      "description": "Icon emoji for the achievement"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "streak",
+        "creative",
+        "games",
+        "mood",
+        "special"
+      ],
+      "description": "Category of achievement"
+    },
+    "unlockedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the achievement was unlocked"
+    },
+    "progress": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Progress towards achievement (0-100)"
+    }
+  },
+  "required": [
+    "name",
+    "description",
+    "icon",
+    "category"
+  ],
+  "x-accessControl": {
+    "permissions": {
+      "read": "creator",
+      "write": "creator"
+    }
+  }
+}

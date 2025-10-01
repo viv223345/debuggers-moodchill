@@ -1,0 +1,115 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { playSound } from "@/services/soundService";
+
+interface Bubble {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+interface BubblePopGameProps {
+  onFinish: (score: number) => void;
+}
+
+export default function BubblePopGame({ onFinish }: BubblePopGameProps) {
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(30);
+  const [gameOver, setGameOver] = useState(false);
+
+  const createBubble = useCallback(() => {
+    const newBubble: Bubble = {
+      id: Date.now(),
+      x: Math.random() * 90,
+      y: 100,
+      size: Math.random() * 40 + 20,
+    };
+    setBubbles((prev) => [...prev, newBubble]);
+  }, []);
+
+  useEffect(() => {
+    if (gameOver) return;
+
+    const gameTimer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(gameTimer);
+          setGameOver(true);
+          onFinish(score);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    const bubbleInterval = setInterval(createBubble, 800);
+
+    return () => {
+      clearInterval(gameTimer);
+      clearInterval(bubbleInterval);
+    };
+  }, [gameOver, createBubble]);
+
+  const popBubble = (id: number) => {
+    playSound('pop');
+    setBubbles((prev) => prev.filter((b) => b.id !== id));
+    setScore((prev) => prev + 10);
+  };
+
+  const restartGame = () => {
+    setBubbles([]);
+    setScore(0);
+    setTimeLeft(30);
+    setGameOver(false);
+  };
+
+  return (
+    <div className="relative w-full h-96 bg-gradient-to-br from-blue-100 to-purple-100 rounded-2xl overflow-hidden">
+      <div className="absolute top-4 left-4 bg-white/50 backdrop-blur-sm p-2 rounded-lg text-sm font-semibold">
+        Score: {score}
+      </div>
+      <div className="absolute top-4 right-4 bg-white/50 backdrop-blur-sm p-2 rounded-lg text-sm font-semibold">
+        Time: {timeLeft}s
+      </div>
+
+      {bubbles.map((bubble) => (
+        <div
+          key={bubble.id}
+          className="absolute bg-blue-400/50 rounded-full cursor-pointer"
+          style={{
+            left: `${bubble.x}%`,
+            bottom: `${bubble.y - 100}%`,
+            width: `${bubble.size}px`,
+            height: `${bubble.size}px`,
+            animation: `floatUp 5s linear forwards`,
+          }}
+          onClick={() => popBubble(bubble.id)}
+        />
+      ))}
+
+      {gameOver && (
+        <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white">
+          <h3 className="text-3xl font-bold">Game Over!</h3>
+          <p className="text-xl mt-2">Your Score: {score}</p>
+          <div className="flex gap-4 mt-6">
+            <Button onClick={restartGame}>Play Again</Button>
+            <Button variant="outline" onClick={() => onFinish(score)}>Close</Button>
+          </div>
+        </div>
+      )}
+      <style jsx>{`
+        @keyframes floatUp {
+          to {
+            bottom: 100%;
+            transform: scale(1.2);
+            opacity: 0;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}

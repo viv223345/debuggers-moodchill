@@ -1,0 +1,85 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { Card } from '@/components/ui/card';
+import { GameScore } from '@/entities/GameScore';
+import { Achievement } from '@/entities/Achievement';
+import { Trophy, Award } from 'lucide-react';
+
+const gameNames = ['Bubble Pop', 'Mood Match', 'Emoji Smash', 'Color Catch'];
+
+export default function GameStats() {
+  const [highScores, setHighScores] = useState<Record<string, number>>({});
+  const [achievements, setAchievements] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [scoresData, achievementsData] = await Promise.all([
+          GameScore.list("createdAt:desc", 100),
+          Achievement.filter({ category: 'games' })
+        ]);
+
+        const scoresMap: Record<string, number> = {};
+        (scoresData || []).forEach(score => {
+          if (!scoresMap[score.gameName] || score.score > scoresMap[score.gameName]) {
+            scoresMap[score.gameName] = score.score;
+          }
+        });
+        setHighScores(scoresMap);
+        setAchievements(achievementsData || []);
+      } catch (error) {
+        console.error("Failed to load game stats:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return <Card className="bg-white rounded-2xl p-6 shadow-lg pulse-loader h-48" />;
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <Card className="bg-white rounded-2xl p-6 shadow-lg">
+        <div className="flex items-center gap-2 mb-4">
+          <Trophy className="h-5 w-5 text-yellow-500" />
+          <h3 className="text-xl font-bold text-gray-800">High Scores</h3>
+        </div>
+        <div className="space-y-2">
+          {gameNames.map(name => (
+            <div key={name} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+              <span className="font-semibold text-gray-700">{name}</span>
+              <span className="font-bold text-purple-600">{highScores[name] || 0}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="bg-white rounded-2xl p-6 shadow-lg">
+        <div className="flex items-center gap-2 mb-4">
+          <Award className="h-5 w-5 text-blue-500" />
+          <h3 className="text-xl font-bold text-gray-800">Game Achievements</h3>
+        </div>
+        {achievements.length === 0 ? (
+          <p className="text-gray-500 text-center py-8">No game achievements yet. Keep playing!</p>
+        ) : (
+          <div className="space-y-2">
+            {achievements.map(ach => (
+              <div key={ach.id} className="flex items-center gap-3 bg-gray-50 p-3 rounded-lg">
+                <span className="text-2xl">{ach.icon}</span>
+                <div>
+                  <p className="font-semibold text-gray-700">{ach.name}</p>
+                  <p className="text-xs text-gray-500">{ach.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

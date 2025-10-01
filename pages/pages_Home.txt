@@ -1,0 +1,142 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { MoodEntry } from "@/entities/MoodEntry";
+import { Achievement } from "@/entities/Achievement";
+import useAppLevelAuth from "@/hooks/useAppLevelAuth";
+import { useRouter } from "next/navigation";
+import { createPageUrl } from "@/utils";
+import MoodCheckIn from "../components/home/MoodCheckIn";
+import QuickActivities from "../components/home/QuickActivities";
+import StreakCard from "../components/home/StreakCard";
+import WelcomeHeader from "../components/home/WelcomeHeader";
+import { checkAndAwardAchievements } from "@/services/achievementService";
+import { useToast } from "@/components/ui/use-toast";
+
+export default function HomePage() {
+  const { isLoggedIn } = useAppLevelAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [todayMood, setTodayMood] = useState<any>(null);
+  const [recentMoods, setRecentMoods] = useState<any[]>([]);
+  const [streak, setStreak] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    loadData();
+  }, [isLoggedIn]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const moods = await MoodEntry.list("createdAt:desc", 30);
+      setRecentMoods(moods || []);
+      
+      const today = new Date().toISOString().split('T')[0];
+      const todayEntry = (moods || []).find((m: any) => 
+        m.createdAt?.split('T')[0] === today
+      );
+      setTodayMood(todayEntry || null);
+      
+      calculateStreak(moods || []);
+    } catch (error) {
+      console.error('Error loading data:', error);
+      setRecentMoods([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateStreak = (moods: any[]) => {
+    if (!moods || moods.length === 0) {
+      setStreak(0);
+      return;
+    }
+
+    let currentStreak = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let i = 0; i < 365; i++) {
+      const checkDate = new Date(today);
+      checkDate.setDate(checkDate.getDate() - i);
+      const dateStr = checkDate.toISOString().split('T')[0];
+      
+      const hasEntry = moods.some((m: any) => 
+        m.createdAt?.split('T')[0] === dateStr
+      );
+      
+      if (hasEntry) {
+        currentStreak++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+    
+    setStreak(currentStreak);
+  };
+
+  const handleMoodSubmit = async (moodData: any) => {
+    try {
+      const newMood = await MoodEntry.create(moodData);
+      setTodayMood(newMood);
+      const updatedMoods = [newMood, ...recentMoods];
+      setRecentMoods(updatedMoods);
+      calculateStreak(updatedMoods);
+
+      // Check for new achievements after submitting mood
+      const newAchievements = await checkAndAwardAchievements();
+      if (newAchievements.length > 0) {
+        newAchievements.forEach(ach => {
+          toast({
+            title: "🏆 Achievement Unlocked!",
+            description: `${ach.icon} You've earned the "${ach.name}" achievement.`,
+          });
+        });
+      }
+    } catch (error) {
+      console.error('Error saving mood:', error);
+      toast({
+        title: "Error",
+        description: "Could not save your mood. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (!isLoggedIn) return null;
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="h-32 bg-white rounded-3xl shadow-sm pulse-loader"></div>
+        <div className="h-48 bg-white rounded-3xl shadow-sm pulse-loader"></div>
+        <div className="h-64 bg-white rounded-3xl shadow-sm pulse-loader"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <WelcomeHeader streak={streak} />
+      
+      <StreakCard streak={streak} />
+      
+      {!todayMood ? (
+        <MoodCheckIn onSubmit={handleMoodSubmit} />
+      ) : (
+        <div className="bg-white rounded-3xl p-6 shadow-lg border-2 border-blue-100">
+          <div className="text-center">
+            <div className="text-6xl mb-3 animate-bounce">{todayMood.emoji}</div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Mood Checked In!</h3>
+            <p className="text-gray-600 mb-4">You're feeling {todayMood.moodType} today</p>
+            <p className="text-sm text-gray-500">Come back tomorrow to continue your streak! 🌟</p>
+          </div>
+        </div>
+      )}
+      
+      <QuickActivities currentMood={todayMood?.moodType} />
+    </div>
+  );
+}

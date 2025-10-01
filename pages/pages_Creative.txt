@@ -1,0 +1,91 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { CreativeWork } from "@/entities/CreativeWork";
+import useAppLevelAuth from "@/hooks/useAppLevelAuth";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Palette, Music, PenTool, Image } from "lucide-react";
+import DrawingCanvas from "../components/creative/DrawingCanvas";
+import MusicMaker from "../components/creative/MusicMaker";
+import CreativeGallery from "../components/creative/CreativeGallery";
+import { checkAndAwardAchievements } from "@/services/achievementService";
+import { useToast } from "@/components/ui/use-toast";
+
+export default function CreativePage() {
+  const { isLoggedIn } = useAppLevelAuth();
+  const [works, setWorks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    loadWorks();
+  }, [isLoggedIn]);
+
+  const loadWorks = async () => {
+    try {
+      setLoading(true);
+      const data = await CreativeWork.list("createdAt:desc", 50);
+      setWorks(data || []);
+    } catch (error) {
+      console.error('Error loading creative works:', error);
+      setWorks([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleWorkCreated = async (work: any) => {
+    setWorks([work, ...works]);
+    // Check for new achievements after creating work
+    const newAchievements = await checkAndAwardAchievements();
+    if (newAchievements.length > 0) {
+      newAchievements.forEach(ach => {
+        toast({
+          title: "🏆 Achievement Unlocked!",
+          description: `${ach.icon} You've earned the "${ach.name}" achievement.`,
+        });
+      });
+    }
+  };
+
+  if (!isLoggedIn) return null;
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="text-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">Creative Corner 🎨</h1>
+        <p className="text-gray-600">Express yourself through art and music</p>
+      </div>
+
+      <Tabs defaultValue="draw" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 bg-white rounded-2xl p-1 shadow-lg">
+          <TabsTrigger value="draw" className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white">
+            <Palette className="h-4 w-4 mr-2" />
+            Draw
+          </TabsTrigger>
+          <TabsTrigger value="music" className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-cyan-500 data-[state=active]:text-white">
+            <Music className="h-4 w-4 mr-2" />
+            Music
+          </TabsTrigger>
+          <TabsTrigger value="gallery" className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-500 data-[state=active]:text-white">
+            <Image className="h-4 w-4 mr-2" />
+            Gallery
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="draw" className="mt-6">
+          <DrawingCanvas onSave={handleWorkCreated} />
+        </TabsContent>
+
+        <TabsContent value="music" className="mt-6">
+          <MusicMaker onSave={handleWorkCreated} />
+        </TabsContent>
+
+        <TabsContent value="gallery" className="mt-6">
+          <CreativeGallery works={works} loading={loading} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

@@ -1,0 +1,56 @@
+{
+  "name": "MoodEntry",
+  "type": "object",
+  "properties": {
+    "emoji": {
+      "type": "string",
+      "description": "Emoji representing the mood"
+    },
+    "moodType": {
+      "type": "string",
+      "enum": [
+        "happy",
+        "calm",
+        "stressed",
+        "sad",
+        "anxious",
+        "excited",
+        "tired",
+        "angry"
+      ],
+      "description": "Type of mood"
+    },
+    "intensity": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Intensity level of the mood (1-5)"
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Activities completed during this mood session"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes about the mood"
+    },
+    "duration": {
+      "type": "number",
+      "description": "Time spent in app during this session (minutes)"
+    }
+  },
+  "required": [
+    "emoji",
+    "moodType",
+    "intensity"
+  ],
+  "x-accessControl": {
+    "permissions": {
+      "read": "creator",
+      "write": "creator"
+    }
+  }
+}

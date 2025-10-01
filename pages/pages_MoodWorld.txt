@@ -1,0 +1,55 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { MoodEntry } from "@/entities/MoodEntry";
+import useAppLevelAuth from "@/hooks/useAppLevelAuth";
+import MoodVisualization from "../components/moodworld/MoodVisualization";
+import MindfulActivities from "../components/moodworld/MindfulActivities";
+
+export default function MoodWorldPage() {
+  const { isLoggedIn } = useAppLevelAuth();
+  const [moods, setMoods] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    loadMoods();
+  }, [isLoggedIn]);
+
+  const loadMoods = async () => {
+    try {
+      setLoading(true);
+      const data = await MoodEntry.list("createdAt:desc", 30);
+      setMoods(data || []);
+    } catch (error) {
+      console.error('Error loading moods:', error);
+      setMoods([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isLoggedIn) return null;
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-96 bg-white rounded-3xl shadow-sm pulse-loader"></div>
+        <div className="h-64 bg-white rounded-3xl shadow-sm pulse-loader"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="text-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">Your Mood World 🌍</h1>
+        <p className="text-gray-600">An evolving space that reflects your journey</p>
+      </div>
+
+      <MoodVisualization moods={moods} />
+      
+      <MindfulActivities />
+    </div>
+  );
+}

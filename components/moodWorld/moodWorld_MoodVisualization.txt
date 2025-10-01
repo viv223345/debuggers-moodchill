@@ -1,0 +1,80 @@
+"use client";
+
+import React, { useMemo } from "react";
+import { Card } from "@/components/ui/card";
+
+interface MoodVisualizationProps {
+  moods: any[];
+}
+
+export default function MoodVisualization({ moods }: MoodVisualizationProps) {
+  const moodStats = useMemo(() => {
+    const stats: Record<string, number> = {};
+    (moods || []).forEach((mood: any) => {
+      stats[mood.moodType] = (stats[mood.moodType] || 0) + 1;
+    });
+    return stats;
+  }, [moods]);
+
+  const dominantMood = useMemo(() => {
+    if (!moods || moods.length === 0) return null;
+    const entries = Object.entries(moodStats);
+    if (entries.length === 0) return null;
+    return entries.reduce((a, b) => a[1] > b[1] ? a : b)[0];
+  }, [moodStats, moods]);
+
+  const getWorldTheme = () => {
+    switch (dominantMood) {
+      case 'happy':
+        return { bg: 'from-yellow-200 via-orange-200 to-pink-200', emoji: '☀️', desc: 'Sunny Paradise' };
+      case 'calm':
+        return { bg: 'from-blue-200 via-cyan-200 to-teal-200', emoji: '🌊', desc: 'Peaceful Ocean' };
+      case 'stressed':
+        return { bg: 'from-red-200 via-orange-200 to-yellow-200', emoji: '🌋', desc: 'Volcanic Energy' };
+      case 'sad':
+        return { bg: 'from-indigo-200 via-purple-200 to-blue-200', emoji: '🌧️', desc: 'Rainy Day' };
+      case 'anxious':
+        return { bg: 'from-purple-200 via-pink-200 to-rose-200', emoji: '🌪️', desc: 'Stormy Skies' };
+      case 'excited':
+        return { bg: 'from-pink-200 via-rose-200 to-red-200', emoji: '🎉', desc: 'Party Zone' };
+      case 'tired':
+        return { bg: 'from-gray-200 via-slate-200 to-zinc-200', emoji: '🌙', desc: 'Sleepy Hollow' };
+      case 'angry':
+        return { bg: 'from-red-300 via-orange-300 to-yellow-300', emoji: '⚡', desc: 'Thunder Realm' };
+      default:
+        return { bg: 'from-purple-200 via-blue-200 to-cyan-200', emoji: '✨', desc: 'New Beginning' };
+    }
+  };
+
+  const theme = getWorldTheme();
+
+  return (
+    <Card className={`bg-gradient-to-br ${theme.bg} rounded-3xl p-8 shadow-lg border-2 border-white/50 min-h-[400px] relative overflow-hidden`}>
+      <div className="relative z-10">
+        <div className="text-center mb-8">
+          <div className="text-8xl mb-4 animate-bounce">{theme.emoji}</div>
+          <h2 className="text-3xl font-bold text-gray-800 mb-2">{theme.desc}</h2>
+          <p className="text-gray-700">Based on your recent moods</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 text-center">
+            <div className="text-3xl font-bold text-gray-800">{moods?.length || 0}</div>
+            <div className="text-sm text-gray-600">Check-ins</div>
+          </div>
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 text-center">
+            <div className="text-3xl font-bold text-gray-800">{Object.keys(moodStats).length}</div>
+            <div className="text-sm text-gray-600">Mood Types</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-10 left-10 text-6xl animate-pulse">⭐</div>
+        <div className="absolute top-20 right-20 text-4xl animate-pulse delay-100">✨</div>
+        <div className="absolute bottom-20 left-20 text-5xl animate-pulse delay-200">💫</div>
+        <div className="absolute bottom-10 right-10 text-6xl animate-pulse delay-300">🌟</div>
+      </div>
+    </Card>
+  );
+}

@@ -1,0 +1,160 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Music, Play, Save, RotateCcw, Loader2 } from "lucide-react";
+import { CreativeWork } from "@/entities/CreativeWork";
+import { useToast } from "@/components/ui/use-toast";
+import { playNote } from "@/services/soundService";
+
+interface MusicMakerProps {
+  onSave: (work: any) => void;
+}
+
+export default function MusicMaker({ onSave }: MusicMakerProps) {
+  const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [nowPlayingIndex, setNowPlayingIndex] = useState(-1);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  const notes = [
+    { note: 'C', color: 'from-red-400 to-pink-500', sound: '🎵' },
+    { note: 'D', color: 'from-orange-400 to-yellow-500', sound: '🎶' },
+    { note: 'E', color: 'from-yellow-400 to-green-500', sound: '🎼' },
+    { note: 'F', color: 'from-green-400 to-teal-500', sound: '🎹' },
+    { note: 'G', color: 'from-teal-400 to-blue-500', sound: '🎸' },
+    { note: 'A', color: 'from-blue-400 to-indigo-500', sound: '🎺' },
+    { note: 'B', color: 'from-indigo-400 to-purple-500', sound: '🎻' },
+  ];
+
+  const handleNoteClick = (note: string) => {
+    if (isPlaying) return;
+    setSelectedNotes([...selectedNotes, note]);
+  };
+
+  const handlePlay = () => {
+    if (selectedNotes.length === 0) return;
+    setIsPlaying(true);
+    setNowPlayingIndex(0);
+  };
+
+  useEffect(() => {
+    if (isPlaying && nowPlayingIndex < selectedNotes.length) {
+      const noteToPlay = selectedNotes[nowPlayingIndex];
+      playNote(noteToPlay);
+      const timer = setTimeout(() => {
+        setNowPlayingIndex(nowPlayingIndex + 1);
+      }, 300);
+      return () => clearTimeout(timer);
+    } else if (isPlaying) {
+      setIsPlaying(false);
+      setNowPlayingIndex(-1);
+    }
+  }, [isPlaying, nowPlayingIndex, selectedNotes.length]);
+
+  const handleSave = async () => {
+    if (selectedNotes.length === 0) return;
+    setIsSaving(true);
+    try {
+      const work = await CreativeWork.create({
+        type: 'music',
+        title: `Melody ${new Date().toLocaleDateString()}`,
+        content: JSON.stringify(selectedNotes),
+        moodAtCreation: 'creative',
+        tags: ['music'],
+        isFavorite: false
+      });
+      onSave(work);
+      toast({ title: "Success", description: "Melody saved to gallery!" });
+      setSelectedNotes([]);
+    } catch (error) {
+      console.error("Error saving melody:", error);
+      toast({ title: "Error", description: "Failed to save melody", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Card className="bg-white rounded-3xl p-6 shadow-lg">
+      <div className="space-y-6">
+        <div className="text-center">
+          <Music className="h-12 w-12 text-blue-600 mx-auto mb-3" />
+          <h3 className="text-xl font-bold text-gray-800 mb-2">Create Your Melody</h3>
+          <p className="text-gray-600">Tap the notes to compose</p>
+        </div>
+
+        <div className="grid grid-cols-7 gap-2">
+          {notes.map((item, index) => {
+            const isNotePlaying = isPlaying && selectedNotes[nowPlayingIndex] === item.note;
+            // A bit of logic to make the highlight appear on the correct button even if notes are repeated
+            const isCorrectInstance = isNotePlaying && 
+              selectedNotes.slice(0, nowPlayingIndex + 1).filter(n => n === item.note).length === 
+              notes.slice(0, index + 1).filter(n => n.note === item.note).length;
+
+            return (
+              <button
+                key={`${item.note}-${index}`}
+                onClick={() => handleNoteClick(item.note)}
+                className={`aspect-square rounded-2xl bg-gradient-to-br ${item.color} text-white font-bold text-2xl hover:scale-105 transition-all duration-200 shadow-lg flex flex-col items-center justify-center
+                  ${isNotePlaying ? 'ring-4 ring-white scale-110' : ''}
+                `}
+              >
+                <span className="text-3xl mb-1">{item.sound}</span>
+                <span className="text-sm">{item.note}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {selectedNotes.length > 0 && (
+          <div className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-2xl p-4 min-h-[80px]">
+            <p className="text-sm text-gray-600 mb-2">Your melody:</p>
+            <div className="flex flex-wrap gap-2">
+              {selectedNotes.map((note, index) => (
+                <span
+                  key={index}
+                  className={`px-3 py-1 rounded-full text-sm font-semibold transition-all duration-150 ${
+                    nowPlayingIndex === index ? 'bg-purple-600 text-white scale-110' : 'bg-white text-gray-800'
+                  }`}
+                >
+                  {note}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            onClick={() => setSelectedNotes([])}
+            variant="outline"
+            className="rounded-full"
+            disabled={isPlaying}
+          >
+            <RotateCcw className="h-4 w-4 mr-2" />
+            Clear
+          </Button>
+          <Button
+            onClick={handlePlay}
+            disabled={selectedNotes.length === 0 || isPlaying}
+            className="rounded-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white"
+          >
+            <Play className="h-4 w-4 mr-2" />
+            {isPlaying ? 'Playing...' : 'Play'}
+          </Button>
+        </div>
+        <Button
+          onClick={handleSave}
+          disabled={selectedNotes.length === 0 || isSaving || isPlaying}
+          className="w-full rounded-full bg-gradient-to-r from-green-500 to-teal-600 hover:from-green-600 hover:to-teal-700 text-white"
+        >
+          {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+          {isSaving ? 'Saving...' : 'Save Melody'}
+        </Button>
+      </div>
+    </Card>
+  );
+}

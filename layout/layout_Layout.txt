@@ -1,0 +1,107 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createPageUrl } from "@/utils";
+import { Home, Sparkles, Palette, Film, User, Gamepad2 } from "lucide-react";
+import useAppLevelAuth from "@/hooks/useAppLevelAuth";
+
+interface LayoutProps {
+  children: React.ReactNode;
+  currentPageName?: string;
+}
+
+export default function Layout({ children, currentPageName }: LayoutProps) {
+  const { isLoggedIn, logout } = useAppLevelAuth();
+  const pathname = usePathname();
+
+  const navigation = [
+    { name: "Home", path: "Home", icon: Home },
+    { name: "Mood World", path: "MoodWorld", icon: Sparkles },
+    { name: "Creative", path: "Creative", icon: Palette },
+    { name: "Games", path: "Games", icon: Gamepad2 },
+    { name: "Showreel", path: "Showreel", icon: Film },
+    { name: "Profile", path: "Profile", icon: User },
+  ];
+
+  const getCurrentPage = () => {
+    if (currentPageName) return currentPageName;
+    const path = pathname?.replace('/', '') || 'Home';
+    return path === '' ? 'Home' : path;
+  };
+
+  const currentPage = getCurrentPage();
+
+  if (currentPageName === "Landing") {
+    return <>{children}</>;
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
+        <div className="container mx-auto px-4 py-12">
+          <div className="max-w-md mx-auto text-center">
+            <div className="mb-8">
+              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-white mb-4 shadow-lg">
+                <Sparkles className="h-10 w-10" />
+              </div>
+              <h1 className="text-4xl font-bold text-gray-900 mb-3">MoodHub</h1>
+              <p className="text-lg text-gray-600">Your personal wellness companion</p>
+            </div>
+            <div className="bg-white rounded-3xl p-8 shadow-xl">
+              <p className="text-gray-700 mb-6">Sign in to start your mood journey</p>
+              <div className="space-y-3">
+                <Link
+                  href={createPageUrl('login')}
+                  className="block w-full py-3 px-6 rounded-full text-white bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 font-semibold transition-all duration-200 shadow-lg hover:shadow-xl"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href={createPageUrl('signup')}
+                  className="block w-full py-3 px-6 rounded-full text-gray-700 bg-gray-100 hover:bg-gray-200 font-semibold transition-colors"
+                >
+                  Create Account
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 pb-20">
+      <main className="container mx-auto px-4 py-6 max-w-6xl">
+        {children}
+      </main>
+
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-around py-2">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentPage === item.path;
+              return (
+                <Link
+                  key={item.name}
+                  href={createPageUrl(item.path)}
+                  className={`flex flex-col items-center gap-1 py-2 px-4 rounded-xl transition-all duration-200 ${
+                    isActive
+                      ? 'text-blue-600 bg-blue-50'
+                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <Icon className={`h-6 w-6 ${isActive ? 'scale-110' : ''} transition-transform`} />
+                  <span className="text-xs font-medium">{item.name}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
+    </div>
+  );
+}

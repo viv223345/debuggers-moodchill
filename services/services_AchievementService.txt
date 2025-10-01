@@ -1,0 +1,138 @@
+import { Achievement } from "@/entities/Achievement";
+import { CreativeWork } from "@/entities/CreativeWork";
+import { MoodEntry } from "@/entities/MoodEntry";
+import { GameScore } from "@/entities/GameScore";
+
+// Define all possible achievements in the app
+const ALL_ACHIEVEMENTS = [
+  { id: 'first_checkin', name: 'First Step', description: 'Completed your first mood check-in.', icon: '👋', category: 'mood', condition: (stats: any) => stats.totalMoods >= 1 },
+  { id: '7_day_streak', name: 'Week-Long Wellness', description: 'Maintained a 7-day check-in streak.', icon: '🔥', category: 'streak', condition: (stats: any) => stats.streak >= 7 },
+  { id: '30_day_streak', name: 'Monthly Milestone', description: 'Maintained a 30-day check-in streak.', icon: '🌟', category: 'streak', condition: (stats: any) => stats.streak >= 30 },
+  { id: 'first_creation', name: 'Creative Spark', description: 'Made your first creative work.', icon: '🎨', category: 'creative', condition: (stats: any) => stats.totalWorks >= 1 },
+  { id: 'five_creations', name: 'Artistic Soul', description: 'Made 5 creative works.', icon: '🖼️', category: 'creative', condition: (stats: any) => stats.totalWorks >= 5 },
+  { id: 'happy_week', name: 'Happy Week', description: 'Logged "happy" as your top mood for a week.', icon: '😊', category: 'mood', condition: (stats: any) => stats.topMood === 'happy' },
+  { id: 'first_game', name: 'Game On!', description: 'Played your first mini-game.', icon: '🎮', category: 'games', condition: (stats: any) => stats.totalGames > 0 },
+  { id: 'high_score_pop', name: 'Pop Master', description: 'Achieved a high score in Bubble Pop.', icon: '💥', category: 'games', condition: (stats: any) => (stats.gameScores['Bubble Pop'] || 0) > 100 },
+  { id: 'high_score_match', name: 'Memory Whiz', description: 'Achieved a high score in Mood Match.', icon: '🧠', category: 'games', condition: (stats: any) => (stats.gameScores['Mood Match'] || 0) > 0 }, // Match game doesn't have score, just completion
+  { id: 'high_score_smash', name: 'Emoji Champion', description: 'Achieved a high score in Emoji Smash.', icon: '🏆', category: 'games', condition: (stats: any) => (stats.gameScores['Emoji Smash'] || 0) > 50 },
+  { id: 'high_score_color', name: 'Color Connoisseur', description: 'Achieved a high score in Color Catch.', icon: '🌈', category: 'games', condition: (stats: any) => (stats.gameScores['Color Catch'] || 0) > 150 },
+];
+
+interface UserStats {
+  streak: number;
+  totalMoods: number;
+  totalWorks: number;
+  topMood?: string;
+  totalGames: number;
+  gameScores: Record<string, number>;
+}
+
+/**
+ * Checks for and awards new achievements based on user stats.
+ * @returns A list of newly awarded achievements.
+ */
+export async function checkAndAwardAchievements(): Promise<any[]> {
+  try {
+    // 1. Get current user's existing achievements
+    const existingAchievements = await Achievement.list();
+    const existingAchievementIds = new Set(existingAchievements.map((a: any) => a.name)); // Assuming name is unique identifier for now
+
+    // 2. Gather all necessary stats
+    const [moods, works, scores] = await Promise.all([
+      MoodEntry.list("createdAt:desc", 1000),
+      CreativeWork.list("createdAt:desc", 1000),
+      GameScore.list("createdAt:desc", 1000)
+    ]);
+
+    const gameScoresMap: Record<string, number> = {};
+    (scores || []).forEach(score => {
+      if (!gameScoresMap[score.gameName] || score.score > gameScoresMap[score.gameName]) {
+        gameScoresMap[score.gameName] = score.score;
+      }
+    });
+
+    const stats: UserStats = {
+      streak: calculateStreak(moods),
+      totalMoods: moods.length,
+      totalWorks: works.length,
+      topMood: getTopMoodOfWeek(moods),
+      totalGames: (scores || []).length,
+      gameScores: gameScoresMap
+    };
+
+    const newAchievementsToAward = [];
+
+    // 3. Check each possible achievement
+    for (const achievement of ALL_ACHIEVEMENTS) {
+      // If user doesn't have it and meets the condition
+      if (!existingAchievementIds.has(achievement.name) && achievement.condition(stats)) {
+        newAchievementsToAward.push(achievement);
+      }
+    }
+
+    // 4. Create new achievement entities in the database
+    const createdAchievements = [];
+    for (const ach of newAchievementsToAward) {
+      const newAchievement = await Achievement.create({
+        name: ach.name,
+        description: ach.description,
+        icon: ach.icon,
+        category: ach.category,
+        unlockedAt: new Date().toISOString(),
+        progress: 100
+      });
+      createdAchievements.push(newAchievement);
+    }
+
+    return createdAchievements;
+
+  } catch (error) {
+    console.error("Error checking for achievements:", error);
+    return []; // Return empty array on error
+  }
+}
+
+// Helper function to calculate streak
+function calculateStreak(moods: any[]): number {
+  if (!moods || moods.length === 0) return 0;
+  let currentStreak = 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (let i = 0; i < 365; i++) {
+    const checkDate = new Date(today);
+    checkDate.setDate(checkDate.getDate() - i);
+    const dateStr = checkDate.toISOString().split('T')[0];
+    
+    const hasEntry = moods.some((m: any) => m.createdAt?.split('T')[0] === dateStr);
+    
+    if (hasEntry) {
+      currentStreak++;
+    } else if (i > 0) { // Don't break on the first day if no entry
+      break;
+    }
+  }
+  return currentStreak;
+}
+
+// Helper function to get top mood of the week
+function getTopMoodOfWeek(moods: any[]): string | undefined {
+    const now = new Date();
+    const weekStart = new Date(now.setDate(now.getDate() - now.getDay()));
+    const weekEnd = new Date(now.setDate(now.getDate() - now.getDay() + 6));
+
+    const weekMoods = (moods || []).filter((m: any) => {
+      const moodDate = new Date(m.createdAt);
+      return moodDate >= weekStart && moodDate <= weekEnd;
+    });
+
+    if (weekMoods.length === 0) return undefined;
+
+    const moodCounts: Record<string, number> = {};
+    weekMoods.forEach((m: any) => {
+      moodCounts[m.moodType] = (moodCounts[m.moodType] || 0) + 1;
+    });
+
+    const topMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0];
+    return topMood ? topMood[0] : undefined;
+}

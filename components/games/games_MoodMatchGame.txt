@@ -1,0 +1,93 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+
+const emojis = ["😊", "😌", "😰", "😢", "🤩", "😠"];
+
+const shuffleArray = (array: string[]) => {
+  return array.sort(() => Math.random() - 0.5);
+};
+
+interface MoodMatchGameProps {
+  onFinish: (score: number) => void;
+}
+
+export default function MoodMatchGame({ onFinish }: MoodMatchGameProps) {
+  const [cards, setCards] = useState<string[]>([]);
+  const [flipped, setFlipped] = useState<number[]>([]);
+  const [matched, setMatched] = useState<string[]>([]);
+  const [moves, setMoves] = useState(0);
+
+  const setupGame = () => {
+    const gameCards = shuffleArray([...emojis, ...emojis]);
+    setCards(gameCards);
+    setFlipped([]);
+    setMatched([]);
+    setMoves(0);
+  };
+
+  useEffect(() => {
+    setupGame();
+  }, []);
+
+  useEffect(() => {
+    if (flipped.length === 2) {
+      const [first, second] = flipped;
+      if (cards[first] === cards[second]) {
+        setMatched((prev) => [...prev, cards[first]]);
+      }
+      setTimeout(() => setFlipped([]), 1000);
+    }
+  }, [flipped, cards]);
+
+  const handleCardClick = (index: number) => {
+    if (flipped.length === 2 || flipped.includes(index) || matched.includes(cards[index])) {
+      return;
+    }
+    setFlipped((prev) => [...prev, index]);
+    setMoves((prev) => prev + 1);
+  };
+
+  const isGameOver = matched.length === emojis.length;
+
+  useEffect(() => {
+    if (isGameOver) {
+      // For this game, a lower move count is better. We'll save the inverse as a "score".
+      const score = 1000 - (moves * 10);
+      onFinish(score > 0 ? score : 0);
+    }
+  }, [isGameOver, moves, onFinish]);
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="grid grid-cols-4 gap-2">
+        {cards.map((emoji, index) => {
+          const isFlipped = flipped.includes(index) || matched.includes(emoji);
+          return (
+            <div
+              key={index}
+              className={`w-16 h-20 rounded-lg flex items-center justify-center text-3xl cursor-pointer transition-transform duration-300 ${
+                isFlipped ? "bg-blue-200" : "bg-blue-400"
+              }`}
+              style={{ transform: isFlipped ? "rotateY(180deg)" : "" }}
+              onClick={() => handleCardClick(index)}
+            >
+              {isFlipped ? emoji : "?"}
+            </div>
+          );
+        })}
+      </div>
+      <p className="font-semibold">Moves: {moves}</p>
+      {isGameOver && (
+        <div className="text-center">
+          <p className="text-xl font-bold text-green-600">You Win!</p>
+          <div className="flex gap-4 mt-4">
+            <Button onClick={setupGame}>Play Again</Button>
+            <Button variant="outline" onClick={() => onFinish(1000 - (moves * 10))}>Close</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

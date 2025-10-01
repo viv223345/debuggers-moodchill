@@ -1,0 +1,51 @@
+"use client";
+
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Mountain, Waves, Sun } from 'lucide-react';
+
+const scenes = [
+  {
+    title: "Peaceful Beach",
+    icon: Waves,
+    text: "Close your eyes. Imagine yourself on a warm, sandy beach. Feel the gentle sun on your skin and listen to the calming sound of waves washing ashore. With each wave, let your worries drift away..."
+  },
+  {
+    title: "Quiet Forest",
+    icon: Mountain,
+    text: "Picture yourself in a lush, green forest. Sunlight filters through the tall trees. You can smell the fresh, earthy scent of the woods. Take a deep breath of the clean air and feel a sense of peace."
+  },
+  {
+    title: "Sunny Meadow",
+    icon: Sun,
+    text: "Visualize a beautiful, open meadow filled with colorful wildflowers. A gentle breeze rustles the grass. You feel light and free. Lie back in the soft grass and watch the clouds drift by in the bright blue sky."
+  }
+];
+
+export default function GuidedImagery() {
+  const [currentScene, setCurrentScene] = useState(scenes[0]);
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-6 text-center p-6 min-h-[300px]">
+      <div className="flex gap-4 mb-4">
+        {scenes.map(scene => {
+          const Icon = scene.icon;
+          return (
+            <Button
+              key={scene.title}
+              variant={currentScene.title === scene.title ? "default" : "outline"}
+              className="rounded-full gap-2"
+              onClick={() => setCurrentScene(scene)}
+            >
+              <Icon className="h-4 w-4" />
+              {scene.title}
+            </Button>
+          );
+        })}
+      </div>
+      <p className="text-lg text-gray-600 leading-relaxed">
+        {currentScene.text}
+      </p>
+    </div>
+  );
+}

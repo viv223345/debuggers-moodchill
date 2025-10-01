@@ -1,0 +1,43 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { RefreshCw } from 'lucide-react';
+
+const affirmations = [
+  "I am capable of handling any challenges that come my way.",
+  "I choose to be happy and to love myself today.",
+  "I am resilient and can get through anything.",
+  "I am worthy of love, happiness, and success.",
+  "I am in control of my thoughts and my life.",
+  "I am proud of who I am and who I am becoming.",
+  "I release all doubts and insecurities about myself.",
+  "Every day is a new opportunity to grow and learn.",
+  "I am grateful for the good things in my life.",
+  "I have the power to create the life I desire."
+];
+
+export default function PositiveAffirmations() {
+  const [currentAffirmation, setCurrentAffirmation] = useState("");
+
+  const getNewAffirmation = () => {
+    const randomIndex = Math.floor(Math.random() * affirmations.length);
+    setCurrentAffirmation(affirmations[randomIndex]);
+  };
+
+  useEffect(() => {
+    getNewAffirmation();
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-6 text-center p-6 min-h-[300px]">
+      <p className="text-2xl font-semibold text-gray-700 leading-relaxed">
+        "{currentAffirmation}"
+      </p>
+      <Button onClick={getNewAffirmation} className="rounded-full">
+        <RefreshCw className="h-4 w-4 mr-2" />
+        New Affirmation
+      </Button>
+    </div>
+  );
+}
